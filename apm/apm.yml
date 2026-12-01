@@ -1,10 +1,9 @@
 # Reference copy of ~/.apm/apm.yml (apm's default user-scope manifest).
 # Copied into place by hand — nothing syncs it. See docs/ai.md.
 #
-# `apm install --global` deploys skills to ~/.agents/skills/ for pi.
+# `apm install --global` deploys skills to ~/.agents/skills/ for Pi.
 #
-# Personal-machine manifest; a work machine keeps its own with internal repos,
-# never committed here.
+# Do not overwrite a work manifest with this copy or commit its internal repos.
 #
 # Pin `ref:` to a tag when upstream publishes one — otherwise the dependency
 # tracks the default branch and only apm.lock.yaml pins the commit.
@@ -19,9 +18,6 @@ targets:
 
 dependencies:
   apm:
-    # `path:` pulls one skill out of a repo that isn't itself an apm package
-    # (or that ships hooks — a whole-repo dep would deploy those into
-    # ~/.claude/settings.json, which `make sync-claude` owns).
     - git: mattpocock/skills
       ref: d1478fcb140db0b93c0c8df17bcfd311844749d0 # v1.3.2
       skills:

@@ -1,47 +1,35 @@
 # agent-configs
 
-Personal configuration for AI coding agents (Claude Code and pi) and the
-Claude status line, managed with `make`; shared skills are managed separately
-with [apm](https://github.com/microsoft/apm). Split out of my
-[dotfiles](https://github.com/John-Lin/dotfiles) so editor/shell/desktop config
-and agent config can evolve independently.
+Personal [Pi](https://pi.dev/) instructions and packages, managed with `make`.
+Shared skills are managed separately with [APM](https://github.com/microsoft/apm).
 
 ## Quick Start
 
 ```bash
 git clone https://github.com/John-Lin/agent-configs ~/agent-configs
 cd ~/agent-configs
-
-# Show available install targets
-make sync
-
-# Common installs
-make sync-claude
 make sync-pi
 ```
 
-Most sync targets fail fast if the destination already contains unmanaged files
-or symlinks. Use the corresponding `*-force` target only when you explicitly
-want to replace local contents.
+`make sync-pi` generates `~/.pi/agent/AGENTS.md` and injects the package list
+from `pi/packages.json` into `~/.pi/agent/settings.json`. If the lists differ,
+it shows a diff and replaces the **entire `packages` array** only after you
+confirm. Other settings stay untouched. To keep local-only packages, decline
+and merge the shared entries you want into your settings manually.
+
+For first-time setup and day-to-day management of shared skills, see
+[APM skills](docs/ai.md).
 
 ## Common Commands
 
-```bash
-make sync-claude        # Claude Code config (CLAUDE.md→AGENTS.md, settings.json, agents)
-make sync-ccstatusline  # ccstatusline config
-make sync-pi            # pi canonical AGENTS.md + packages injection
-
-make sync-agents-md-force  # regenerate canonical AGENTS.md only (after editing AGENTS.personal.md)
-make sync-claude-force
-make sync-pi-force
-
-make check-syntax
-make clean
-```
-
-- `make check-syntax` validates JSON and YAML configuration files.
-- `make clean` removes configuration managed by this project while preserving
-  unrelated local files.
+- `make sync-agents-md-force` regenerates only Pi's `AGENTS.md`. Use it after
+  editing your local override or reviewing any changes to the generated file:
+  regular sync refuses to overwrite a differing regular file.
+- `make check-syntax` checks the package manifest with `jq` and the APM manifest
+  with `yq` if installed.
+- `make clean` prompts before removing Pi's generated instructions. It only
+  removes a regular file that matches the generated contents, and leaves
+  `settings.json` and skills untouched.
 
 ## Git Hooks
 
@@ -62,60 +50,24 @@ bash tests/sync-pi-packages.sh
 
 ## Repo Layout
 
-- `agents-md/` - shared, tool-neutral instruction source (canonical `AGENTS.md`)
-- `claude/` - Claude Code config and local override templates
-- `ccstatusline/` - Claude status line config
-- `pi/` - pi shared packages
-- `docs/ai.md` - agent overview, Claude settings, MCP setup
+- `agents-md/` — shared instruction source for Pi's `AGENTS.md`
+- `pi/` — shared Pi packages
+- `apm/apm.yml` — reference manifest for shared skills
+- `docs/ai.md` — APM setup and skills workflow
 
 ## Personal Overrides
 
-Personal overrides are not tracked by this repository:
-
-- `agents-md/AGENTS.personal.md` (merged into the canonical `~/.pi/agent/AGENTS.md`)
-- `claude/claude_settings.personal.json` (merged into `~/.claude/settings.json`)
-
-Both files are gitignored. Copy them to a new machine before syncing if you
-want to keep your overrides; otherwise, sync uses the tracked base and template.
-
-The shared instructions live in the canonical `~/.pi/agent/AGENTS.md` (pi owns
-it). Claude Code reads them through the `~/.claude/CLAUDE.md` symlink. Both
-`make sync-claude` and `make sync-pi` regenerate the canonical file as needed.
-
-The `native-web-search` and `gemini-web-search` skills are managed by pi via
-`pi/packages.json` and enabled by `make sync-pi`. Do not also install them with
-apm. See [the migration steps](docs/ai.md#move-the-web-search-skills-from-apm-to-pi)
-if they are already installed with apm.
-
-Shared skills are **not** managed by make. They are installed with
-[apm](https://github.com/microsoft/apm) directly into `~/.agents/skills/<name>`,
-which pi reads natively. The tracked manifest does not target Claude Code:
-
-```bash
-mkdir -p ~/.apm && cp apm/apm.yml ~/.apm/apm.yml   # new machine
-apm install --global
-```
-
-`apm/apm.yml` here is a tracked reference copy of `~/.apm/apm.yml`, which is
-where apm actually reads from. Copy it in either direction by hand; nothing
-syncs it. Machines diverge on purpose — a work machine's manifest can name
-internal repositories that must not be committed. See `docs/ai.md`.
-
-Moving a machine off the previous skills CLI? See `MIGRATION.md`.
-
-Detailed setup:
-- `claude/README.md`
-- `docs/ai.md`
+Pi's instructions are generated from `agents-md/AGENTS.base.md` plus the
+optional, gitignored `agents-md/AGENTS.personal.md`. Use
+`agents-md/AGENTS.personal.md.example` as a starting point. Copy your personal
+file to a new machine before syncing if you want to keep your instructions.
 
 ## Requirements
 
-- macOS or Linux
-- Git, Make, GNU Stow (for ccstatusline)
-- `jq`
-- `yq` (mikefarah v4, `brew install yq` — used by `make check-syntax`)
-- `apm` (`brew install microsoft/apm/apm` — installs skills, outside make)
-- `bun` if required by the locally installed agent runtimes
-- Python 3 (used by `make check-syntax`)
+- macOS or Linux, Pi, Git, Make, and `jq`
+- Mike Farah's `yq` v4 (`brew install yq`) for the YAML syntax check
+- `apm` (`brew install microsoft/apm/apm`) for shared skills
+- `bun` if required by your Pi packages
 
 ## License
 
