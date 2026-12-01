@@ -6,7 +6,7 @@ Run `make sync-claude` from the repo root to install everything.
 
 `sync-claude` is conservative: if `~/.claude/CLAUDE.md`, `~/.claude/settings.json`, or the target symlinks already contain unmanaged local contents, it stops instead of overwriting them. Use `make sync-claude-force` when you want to replace local contents explicitly.
 
-The shared instructions live in one canonical file, `~/.pi/agent/AGENTS.md` (pi owns it). `~/.claude/CLAUDE.md` is a symlink to it, so Claude Code, pi, and OpenCode all read the same instructions. The instruction source is tool-neutral and lives in `agents-md/` at the repo root (not under `claude/`).
+The shared instructions live in one canonical file, `~/.pi/agent/AGENTS.md` (pi owns it). `~/.claude/CLAUDE.md` is a symlink to it, so Claude Code and pi read the same instructions. The instruction source is tool-neutral and lives in `agents-md/` at the repo root (not under `claude/`).
 
 ## Directory Layout
 

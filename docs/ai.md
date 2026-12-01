@@ -6,16 +6,15 @@
 
 ## Shared instructions (AGENTS.md)
 
-All three agents read one canonical instruction file, generated from
+Claude Code and pi read one canonical instruction file, generated from
 `agents-md/AGENTS.base.md` (+ optional gitignored `agents-md/AGENTS.personal.md`):
 
 - Canonical file: `~/.pi/agent/AGENTS.md` (a real file — pi owns it)
 - `~/.claude/CLAUDE.md` → symlink → `~/.pi/agent/AGENTS.md` (Claude Code)
-- `~/.config/opencode/AGENTS.md` → symlink → `~/.pi/agent/AGENTS.md` (OpenCode)
 
-Any of `make sync-claude` / `sync-opencode` / `sync-pi` regenerates the canonical
-file first, so it always exists before the symlinks are created. If the canonical
-file has drifted from the repo, the sync stops; run `make sync-agents-md-force` to
+Both `make sync-claude` and `make sync-pi` regenerate the canonical file first,
+so it exists before Claude Code's symlink is created. If the canonical file has
+drifted from the repo, the sync stops; run `make sync-agents-md-force` to
 regenerate only the canonical instructions.
 
 ## Claude Code
@@ -32,23 +31,6 @@ If local Claude files already contain unmanaged contents, the sync stops instead
 Use `make sync-claude-force` only when you explicitly want to replace local contents.
 
 Detailed Claude setup and personal overrides are documented in `claude/README.md`.
-
-## OpenCode
-
-OpenCode agents live in `opencode/agents/`.
-The generated `~/.config/opencode/opencode.json` comes from the Jsonnet source under `jsonnet/`.
-Global instructions come from `~/.config/opencode/AGENTS.md`, which symlinks to the canonical pi file above.
-
-Install:
-
-```bash
-make sync-opencode
-```
-
-If `~/.config/opencode/opencode.json`, `~/.config/opencode/agents`, or `~/.config/opencode/AGENTS.md` already contains unmanaged contents, the sync stops.
-Use `make sync-opencode-force` to replace them explicitly.
-
-See `jsonnet/README.md` for the config source, supported models, and work-overlay flow.
 
 ## Claude Settings
 
@@ -95,7 +77,7 @@ Other skills are tool-neutral and shared through the universal
 
 Discovery per tool:
 
-- **OpenCode** and **pi** read `~/.agents/skills/` natively.
+- **pi** reads `~/.agents/skills/` natively.
 - **Claude Code** reads `~/.claude/skills/` only, so apm deploys a second copy
   there via its `claude` target.
 
@@ -150,9 +132,9 @@ apm uninstall --global \
 ```
 
 This removes the apm copies from `~/.agents/skills/` and `~/.claude/skills/`,
-so Claude Code and OpenCode no longer get these two skills from apm. Run
-`/reload` in pi and check that `/skill:native-web-search` and
-`/skill:gemini-web-search` are available. Other apm skills are unaffected.
+so Claude Code no longer gets these two skills from apm. Run `/reload` in pi
+and check that `/skill:native-web-search` and `/skill:gemini-web-search` are
+available. Other apm skills are unaffected.
 
 ### Why `targets:` is written out
 
@@ -162,21 +144,13 @@ targets:
   - agent-skills
 ```
 
-Without this block apm auto-detects targets from whichever directories happen to
-exist under `$HOME` — `~/.claude/` activates `claude`, `~/.config/opencode/`
-activates `opencode`. Naming them keeps deployment identical on every machine.
+Without this block apm auto-detects targets from directories that happen to
+exist under `$HOME`. Naming the targets keeps deployment identical on every
+machine.
 
-`agent-skills` is the target that writes `~/.agents/skills/` without belonging to
-any one tool, and it is never auto-detected (its root `.agents/` is shared by
-several tools, so its presence proves nothing). **pi is not an apm target at
-all** — apm has no profile for it — so `agent-skills` makes shared skills
-available to pi. Leave it out and `~/.agents/skills/` is only populated as a
-side effect of OpenCode being detected.
-
-Naming targets also keeps apm out of `~/.config/opencode/`, which
-`make sync-opencode` owns — `~/.config/opencode/agents` is a symlink into this
-repo, and apm would otherwise treat that directory as a deploy destination for
-any dependency shipping agents.
+`agent-skills` writes to `~/.agents/skills/` without belonging to any one tool
+and is never auto-detected. Since apm has no profile for pi, this explicit
+target makes shared skills available to pi even on a fresh machine.
 
 ### Two upstream shapes to watch for
 

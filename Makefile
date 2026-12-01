@@ -10,10 +10,6 @@ REPO_ROOT := $(abspath $(CURDIR))
 # copy of the user-scope manifest; see docs/ai.md for the apm workflow.
 SKILLS_MANIFEST := $(REPO_ROOT)/apm/apm.yml
 
-# Auto-detect work environment via OPENCODE_WORK_CONFIG env var (path to external config dir)
-OPENCODE_ENV := $(if $(OPENCODE_WORK_CONFIG),work,personal)
-OPENCODE_JPATH := $(if $(OPENCODE_WORK_CONFIG),-J $(OPENCODE_WORK_CONFIG) -J $(REPO_ROOT)/jsonnet,)
-
 define ensure_safe_symlink
 target="$(1)"; source="$(2)"; force_hint="$(3)"; \
 if [ -L "$$target" ]; then \
@@ -99,22 +95,18 @@ require-stow:
 require-jq:
 	@command -v jq >/dev/null 2>&1 || { echo "Error: jq is not installed. Please install it first."; exit 1; }
 
-require-jsonnet:
-	@command -v jsonnet >/dev/null 2>&1 || { echo "Error: jsonnet is not installed. Please install it first."; exit 1; }
-
 # Install all configurations (removed automatic installation)
 sync:
 	@echo "Warning: Please specify which configuration to install:"
 	@echo "  make sync-claude        - Install Claude Code configuration"
 	@echo "  make sync-ccstatusline  - Install ccstatusline configuration"
-	@echo "  make sync-opencode      - Install OpenCode configuration (agents + opencode.json)"
 	@echo "  make sync-pi            - Install pi configuration (AGENTS.md + settings.json)"
 	@echo ""
 	@echo "Shared skills are installed with apm; pi package skills use make sync-pi. See docs/ai.md."
 
 # Generate the canonical instructions file at ~/.pi/agent/AGENTS.md.
-# pi owns this file; Claude Code and OpenCode symlink to it. Every sync target
-# that needs the instructions depends on this so the canonical file always exists.
+# pi owns this file; Claude Code symlinks to it. Every sync target that needs
+# the instructions depends on this so the canonical file always exists.
 sync-agents-md:
 	@echo "Generating canonical AGENTS.md (~/.pi/agent/AGENTS.md)..."
 	@set -e; \
@@ -174,31 +166,6 @@ sync-ccstatusline: require-stow
 	stow -t ~ ccstatusline
 	@echo "ccstatusline configuration installed"
 
-# Install OpenCode configuration (agents + opencode.json from jsonnet)
-# Global instructions come from ~/.config/opencode/AGENTS.md → canonical pi file.
-sync-opencode: sync-agents-md require-jsonnet
-	@echo "Installing OpenCode configuration..."
-	@mkdir -p ~/.config/opencode
-	@set -e; \
-	echo "  Building opencode.json (env=$(OPENCODE_ENV))..."; \
-	tmp_opencode="$$(mktemp /tmp/opencode-json.XXXXXX)"; \
-	trap 'rm -f "$$tmp_opencode"' EXIT; \
-	jsonnet $(OPENCODE_JPATH) --tla-str env=$(OPENCODE_ENV) "$(REPO_ROOT)/jsonnet/opencode.jsonnet" > "$$tmp_opencode"; \
-	$(call assert_no_conflict,$${HOME}/.config/opencode/opencode.json,$$tmp_opencode,sync-opencode-force); \
-	$(call ensure_safe_symlink,$${HOME}/.config/opencode/agents,$(REPO_ROOT)/opencode/agents,sync-opencode-force); \
-	$(call ensure_safe_symlink,$${HOME}/.config/opencode/AGENTS.md,$${HOME}/.pi/agent/AGENTS.md,sync-opencode-force); \
-	mv "$$tmp_opencode" "$${HOME}/.config/opencode/opencode.json"; \
-	ln -snf "$(REPO_ROOT)/opencode/agents" "$${HOME}/.config/opencode/agents"; \
-	ln -snf "$${HOME}/.pi/agent/AGENTS.md" "$${HOME}/.config/opencode/AGENTS.md"
-	@echo "OpenCode configuration installed (env=$(OPENCODE_ENV))"
-
-sync-opencode-force:
-	@echo "Installing OpenCode configuration (force)..."
-	@mkdir -p ~/.config/opencode
-	@rm -f ~/.config/opencode/opencode.json ~/.config/opencode/AGENTS.md
-	@rm -rf ~/.config/opencode/agents
-	@$(MAKE) sync-opencode
-
 # Install pi configuration (owns canonical AGENTS.md; packages injected into settings.json)
 sync-pi: sync-agents-md require-jq
 	@echo "Installing pi configuration..."
@@ -219,9 +186,6 @@ clean:
 	@echo "WARNING: This will remove all agent-config configurations!"
 	@echo "  - ~/.claude/ (CLAUDE.md, settings.json, agents)"
 	@echo "  - ~/.pi/agent/AGENTS.md (canonical instructions)"
-	@echo "  - ~/.config/opencode/opencode.json"
-	@echo "  - ~/.config/opencode/agents"
-	@echo "  - ~/.config/opencode/AGENTS.md"
 	@echo ""
 	@echo "Skills are left alone; manage them with apm or pi. See docs/ai.md."
 	@echo ""
@@ -237,7 +201,6 @@ clean:
 clean-force:
 	@echo "Removing all configurations..."
 	@$(MAKE) clean-claude
-	@$(MAKE) clean-opencode
 	@$(MAKE) clean-pi
 	@echo "All configurations removed"
 
@@ -253,21 +216,6 @@ clean-claude: require-jq
 	@$(call remove_managed_path,$${HOME}/.claude/agents,$(REPO_ROOT)/claude/.claude/agents)
 	@echo "Claude Code configuration removed"
 
-clean-opencode:
-	@echo "Removing OpenCode configuration..."
-	@set -e; \
-	if command -v jsonnet >/dev/null 2>&1; then \
-		tmp_opencode="$$(mktemp /tmp/opencode-json.XXXXXX)"; \
-		trap 'rm -f "$$tmp_opencode"' EXIT; \
-		jsonnet $(OPENCODE_JPATH) --tla-str env=$(OPENCODE_ENV) "$(REPO_ROOT)/jsonnet/opencode.jsonnet" > "$$tmp_opencode"; \
-		$(call remove_managed_file,$${HOME}/.config/opencode/opencode.json,$$tmp_opencode); \
-	else \
-		echo "  Warning: jsonnet not found, skipping opencode.json cleanup"; \
-	fi
-	@$(call remove_managed_path,$${HOME}/.config/opencode/agents,$(REPO_ROOT)/opencode/agents)
-	@$(call remove_managed_path,$${HOME}/.config/opencode/AGENTS.md,$${HOME}/.pi/agent/AGENTS.md)
-	@echo "OpenCode configuration removed"
-
 clean-pi:
 	@echo "Removing pi configuration..."
 	@set -e; \
@@ -281,15 +229,6 @@ clean-pi:
 # Check syntax of configuration files
 check-syntax:
 	@echo "Checking syntax..."
-	@echo "Checking Jsonnet files..."
-	@if command -v jsonnet >/dev/null 2>&1; then \
-		for file in $$(find ./jsonnet -name "*.jsonnet" -o -name "*.libsonnet" 2>/dev/null | grep -v '_work'); do \
-			echo "  Checking $$file"; \
-			jsonnet --tla-str env=personal "$$file" >/dev/null 2>&1 || jsonnet "$$file" >/dev/null 2>&1 || { echo "Error: Syntax error in $$file"; exit 1; }; \
-		done; \
-	else \
-		echo "  Warning: jsonnet not found, skipping Jsonnet checks"; \
-	fi
 	@echo "Checking JSON files..."
 	@for file in claude/claude_settings.json.template pi/packages.json ccstatusline/.config/ccstatusline/settings.json; do \
 		if [ -f "$$file" ]; then \
@@ -308,4 +247,4 @@ check-syntax:
 	fi
 	@echo "Syntax check passed"
 
-.PHONY: all require-stow require-jq require-jsonnet clean clean-force clean-claude clean-opencode clean-pi sync sync-agents-md sync-agents-md-force sync-claude sync-claude-force sync-ccstatusline sync-opencode sync-opencode-force sync-pi sync-pi-force check-syntax
+.PHONY: all require-stow require-jq clean clean-force clean-claude clean-pi sync sync-agents-md sync-agents-md-force sync-claude sync-claude-force sync-ccstatusline sync-pi sync-pi-force check-syntax

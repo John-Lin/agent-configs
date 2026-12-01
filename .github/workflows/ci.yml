@@ -19,10 +19,8 @@ jobs:
       with:
         python-version: '3.x'
 
-    - name: Install dependencies
+    - name: Ensure yq is available
       run: |
-        sudo apt-get update
-        sudo apt-get install -y jsonnet
         # mikefarah yq v4 is preinstalled on ubuntu-latest; apt's "yq" is an
         # incompatible tool, so install the official binary only if missing.
         if ! command -v yq >/dev/null 2>&1; then
