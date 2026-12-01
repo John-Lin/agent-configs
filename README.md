@@ -1,6 +1,6 @@
 # agent-configs
 
-Personal configuration for AI coding agents (Claude Code, OpenCode, pi) and the
+Personal configuration for AI coding agents (Claude Code and pi) and the
 Claude status line, managed with `make`; shared skills are managed separately
 with [apm](https://github.com/microsoft/apm). Split out of my
 [dotfiles](https://github.com/John-Lin/dotfiles) so editor/shell/desktop config
@@ -17,7 +17,6 @@ make sync
 
 # Common installs
 make sync-claude
-make sync-opencode
 make sync-pi
 ```
 
@@ -30,51 +29,51 @@ want to replace local contents.
 ```bash
 make sync-claude        # Claude Code config (CLAUDE.md→AGENTS.md, settings.json, agents)
 make sync-ccstatusline  # ccstatusline config
-make sync-opencode      # OpenCode agents + generated opencode.json + AGENTS.md
 make sync-pi            # pi canonical AGENTS.md + packages injection
 
 make sync-agents-md-force  # regenerate canonical AGENTS.md only (after editing AGENTS.personal.md)
 make sync-claude-force
-make sync-opencode-force
 make sync-pi-force
 
 make check-syntax
 make clean
 ```
 
-- `make check-syntax` validates Jsonnet, JSON, and YAML configuration files.
+- `make check-syntax` validates JSON and YAML configuration files.
 - `make clean` removes configuration managed by this project while preserving
   unrelated local files.
+
+## Git Hooks
+
+If you use mise, install prek and enable the local pre-commit hooks:
+
+```bash
+mise install
+mise exec -- prek install
+mise exec -- prek run --all-files
+```
 
 ## Repo Layout
 
 - `agents-md/` - shared, tool-neutral instruction source (canonical `AGENTS.md`)
 - `claude/` - Claude Code config and local override templates
 - `ccstatusline/` - Claude status line config
-- `opencode/` - OpenCode agents
-- `jsonnet/` - Jsonnet source for the generated OpenCode config
 - `pi/` - pi shared packages
-- `docs/ai.md` - agent overview, OpenCode, Claude settings, MCP setup
+- `docs/ai.md` - agent overview, Claude settings, MCP setup
 
 ## Personal Overrides
 
-Personal and work-specific inputs are not tracked by this repository:
+Personal overrides are not tracked by this repository:
 
 - `agents-md/AGENTS.personal.md` (merged into the canonical `~/.pi/agent/AGENTS.md`)
 - `claude/claude_settings.personal.json` (merged into `~/.claude/settings.json`)
-- `opencode_work.libsonnet` in the external directory selected by
-  `OPENCODE_WORK_CONFIG`
 
-The first two files are gitignored and must be copied to each new machine before
-running sync targets; without them, sync uses only the tracked base/template.
-Keep the OpenCode work overlay outside this repository and pass its directory via
-`OPENCODE_WORK_CONFIG` when running `make sync-opencode`.
+Both files are gitignored. Copy them to a new machine before syncing if you
+want to keep your overrides; otherwise, sync uses the tracked base and template.
 
-The shared instructions are generated once as the canonical
-`~/.pi/agent/AGENTS.md` (pi owns it). Claude Code and OpenCode point at it via
-symlinks: `~/.claude/CLAUDE.md` and `~/.config/opencode/AGENTS.md`. Any of
-`make sync-claude` / `sync-opencode` / `sync-pi` regenerates the canonical file
-as needed.
+The shared instructions live in the canonical `~/.pi/agent/AGENTS.md` (pi owns
+it). Claude Code reads them through the `~/.claude/CLAUDE.md` symlink. Both
+`make sync-claude` and `make sync-pi` regenerate the canonical file as needed.
 
 The `native-web-search` and `gemini-web-search` skills are managed by pi via
 `pi/packages.json` and enabled by `make sync-pi`. Do not also install them with
@@ -83,8 +82,8 @@ if they are already installed with apm.
 
 Shared skills are **not** managed by make. They are installed with
 [apm](https://github.com/microsoft/apm) directly, into `~/.agents/skills/<name>`
-(read natively by OpenCode and pi) and `~/.claude/skills/<name>` (the only skill
-directory Claude Code discovers):
+(read natively by pi) and `~/.claude/skills/<name>` (the only skill directory
+Claude Code discovers):
 
 ```bash
 mkdir -p ~/.apm && cp apm/apm.yml ~/.apm/apm.yml   # new machine
@@ -100,7 +99,6 @@ Moving a machine off the previous skills CLI? See `MIGRATION.md`.
 
 Detailed setup:
 - `claude/README.md`
-- `jsonnet/README.md`
 - `docs/ai.md`
 
 ## Requirements
@@ -108,7 +106,6 @@ Detailed setup:
 - macOS or Linux
 - Git, Make, GNU Stow (for ccstatusline)
 - `jq`
-- `jsonnet` (for `make sync-opencode`)
 - `yq` (mikefarah v4, `brew install yq` — used by `make check-syntax`)
 - `apm` (`brew install microsoft/apm/apm` — installs skills, outside make)
 - `bun` if required by the locally installed agent runtimes

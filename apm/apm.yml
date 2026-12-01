@@ -1,7 +1,7 @@
 # Reference copy of ~/.apm/apm.yml (apm's fixed-location, user-scope manifest).
 # Copied into place by hand — nothing syncs it. See docs/ai.md.
 #
-# `apm install --global` deploys each skill to ~/.agents/skills/ (OpenCode/pi)
+# `apm install --global` deploys each skill to ~/.agents/skills/ (pi)
 # and ~/.claude/skills/ (Claude Code).
 #
 # Personal-machine manifest; a work machine keeps its own with internal repos,
@@ -13,9 +13,8 @@ name: agent-configs-skills
 version: 0.1.0
 description: Shared agent skills managed by agent-configs
 
-# Named explicitly so deployment is identical on every machine — auto-detect
-# would skip `agent-skills` (needed by pi, which has no apm profile of its own)
-# and could reach into ~/.config/opencode/, which `make sync-opencode` owns.
+# Named explicitly so deployment is identical on every machine. pi needs
+# `agent-skills`, which apm does not auto-detect.
 targets:
   - claude
   - agent-skills
