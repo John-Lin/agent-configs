@@ -39,3 +39,8 @@ dependencies:
       ref: aa247d0ee2e5dc3b83e1270714c0f06ca94e2514 # v2.9.0
       skills:
         - qmd
+    - cursor/plugins/pstack/skills/technical-writing
+    - cursor/plugins/pstack/skills/unslop
+    - cursor/plugins/pstack/skills/typescript-best-practices
+    - cursor/plugins/pstack/skills/principle-type-system-discipline
+    - cursor/plugins/pstack/skills/principle-boundary-discipline
