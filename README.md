@@ -64,7 +64,8 @@ bash tests/sync-pi-packages.sh
 
 GitHub's [`gh-actions-lock`](https://github.com/github/gh-actions-lock) extension
 generates `.github/workflows/actions.lock`, pinning direct and transitive Actions
-dependencies to commits. CI verifies the lockfile and its pins against GitHub.
+dependencies to commits. The `verify-lockfile` workflow checks the lockfile and
+its pins against GitHub.
 
 After adding a workflow or changing any `uses:` reference, run these commands
 from the repository root with an authenticated GitHub CLI:
