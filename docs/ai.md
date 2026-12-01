@@ -75,16 +75,12 @@ Other skills are tool-neutral and shared through the universal
 `~/.agents/skills/<name>` location. They are installed with
 [apm](https://github.com/microsoft/apm) directly — `make` is not involved.
 
-Discovery per tool:
+Pi reads `~/.agents/skills/` natively. The tracked manifest does not target
+Claude Code, so apm does not deploy a second copy to `~/.claude/skills/`.
 
-- **pi** reads `~/.agents/skills/` natively.
-- **Claude Code** reads `~/.claude/skills/` only, so apm deploys a second copy
-  there via its `claude` target.
-
-The manifest apm reads is `~/.apm/apm.yml`; its location is fixed and cannot be
-redirected. `apm/apm.yml` in this repo is a **tracked reference copy** of that
-file — nothing syncs it automatically. Copy it into place on a new machine, then
-let apm own it from there:
+By default, apm reads `~/.apm/apm.yml` at user scope. `apm/apm.yml` in this
+repo is a **tracked reference copy** — nothing syncs it automatically. Copy it
+into place on a new machine, then let apm own it from there:
 
 ```bash
 mkdir -p ~/.apm && cp apm/apm.yml ~/.apm/apm.yml
@@ -100,10 +96,10 @@ apm update --global                                  # take newer refs
 apm uninstall --global <owner>/<repo>                # remove
 ```
 
-`apm install` reconciles against the manifest, so deleting an entry and
-reinstalling prunes the skill. `~/.apm/apm.lock.yaml` pins each dependency to a
-resolved commit, so a rerun reinstalls the same bytes until you run
-`apm update`.
+`apm install` reconciles against the manifest. Removing a dependency or target
+and reinstalling prunes the copies apm previously deployed for it.
+`~/.apm/apm.lock.yaml` pins each dependency to a resolved commit, so a rerun
+reinstalls the same bytes until you run `apm update`.
 
 Copy the manifest back into this repo when you want the change recorded:
 
@@ -131,8 +127,7 @@ apm uninstall --global \
   John-Lin/pi-extension/skills/gemini-web-search
 ```
 
-This removes the apm copies from `~/.agents/skills/` and `~/.claude/skills/`,
-so Claude Code no longer gets these two skills from apm. Run `/reload` in pi
+This removes the apm-managed copies of these two skills. Run `/reload` in pi
 and check that `/skill:native-web-search` and `/skill:gemini-web-search` are
 available. Other apm skills are unaffected.
 
@@ -140,7 +135,6 @@ available. Other apm skills are unaffected.
 
 ```yaml
 targets:
-  - claude
   - agent-skills
 ```
 
@@ -154,10 +148,9 @@ target makes shared skills available to pi even on a fresh machine.
 
 ### Two upstream shapes to watch for
 
-- Take a single skill out of a repo with `path:` rather than `skills:` when the
-  upstream repo also ships hooks. `--skill` filters only the `skills` primitive;
-  hooks are a separate one, and a whole-repo dependency deploys them into
-  `~/.claude/settings.json`, which `make sync-claude` generates and guards.
+- Use `path:` to take a standalone skill directory out of an upstream repo.
+  `--skill` selects skills from a bundle, but does not filter other primitives
+  such as hooks for targets that support them.
 - Not every repo can be pinned. `upstash/context7` keeps `skills/` only on its
   default branch, so every published tag resolves to a tree without the skill.
 

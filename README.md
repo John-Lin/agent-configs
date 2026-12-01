@@ -88,9 +88,8 @@ apm. See [the migration steps](docs/ai.md#move-the-web-search-skills-from-apm-to
 if they are already installed with apm.
 
 Shared skills are **not** managed by make. They are installed with
-[apm](https://github.com/microsoft/apm) directly, into `~/.agents/skills/<name>`
-(read natively by pi) and `~/.claude/skills/<name>` (the only skill directory
-Claude Code discovers):
+[apm](https://github.com/microsoft/apm) directly into `~/.agents/skills/<name>`,
+which pi reads natively. The tracked manifest does not target Claude Code:
 
 ```bash
 mkdir -p ~/.apm && cp apm/apm.yml ~/.apm/apm.yml   # new machine
