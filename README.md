@@ -43,6 +43,16 @@ make clean
 - `make clean` removes configuration managed by this project while preserving
   unrelated local files.
 
+## Git Hooks
+
+If you use mise, install prek and enable the local pre-commit hooks:
+
+```bash
+mise install
+mise exec -- prek install
+mise exec -- prek run --all-files
+```
+
 ## Repo Layout
 
 - `agents-md/` - shared, tool-neutral instruction source (canonical `AGENTS.md`)
