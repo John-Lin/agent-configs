@@ -1,35 +1,41 @@
 # agent-configs
 
-Personal [Pi](https://pi.dev/) instructions and packages, managed with `make`.
-Shared skills are managed separately with [APM](https://github.com/microsoft/apm).
+Personal [Pi](https://pi.dev/) instructions and package declarations.
+Shared skills are managed separately; see [APM setup and usage](docs/ai.md).
 
 ## Quick Start
+
+Install Pi, Git, Bash, and `jq` on macOS or Linux. If you're moving to a new
+machine, bring over your optional [personal instructions](#personal-overrides)
+before syncing.
 
 ```bash
 git clone https://github.com/John-Lin/agent-configs ~/agent-configs
 cd ~/agent-configs
-make sync-pi
+./scripts/sync-pi.sh
 ```
 
-`make sync-pi` generates `~/.pi/agent/AGENTS.md` and injects the package list
-from `pi/packages.json` into `~/.pi/agent/settings.json`. If the lists differ,
-it shows a diff and replaces the **entire `packages` array** only after you
-confirm. Other settings stay untouched. To keep local-only packages, decline
-and merge the shared entries you want into your settings manually.
+The script generates `AGENTS.md` and sets only the `packages` field in
+`settings.json`. Both files go to `$PI_CODING_AGENT_DIR` if set and nonempty,
+or `~/.pi/agent` otherwise. Other settings values are preserved, although
+`settings.json` may be reformatted. The script does not restore sign-ins,
+session history, or local resources, and does not install packages or run APM.
 
-For first-time setup and day-to-day management of shared skills, see
-[APM skills](docs/ai.md).
+Review the diffs and enter `y` to apply both changes. Declining or closing
+input leaves both files alone, and unchanged files are not rewritten.
+Approval replaces the **entire `packages` array** with `pi/packages.json`;
+to keep local-only packages, decline and add the shared entries manually.
+Each file is replaced atomically, but the two files are not a transaction.
+If either file changes while you are reviewing the diff, rerun to review
+the new input.
 
-## Common Commands
+Use `./scripts/sync-pi.sh --yes` only if you deliberately want to skip
+confirmation, or `./scripts/sync-pi.sh --check` to validate the package
+manifest without touching your configuration.
 
-- `make sync-agents-md-force` regenerates only Pi's `AGENTS.md`. Use it after
-  editing your local override or reviewing any changes to the generated file:
-  regular sync refuses to overwrite a differing regular file.
-- `make check-syntax` checks the package manifest with `jq` and the APM manifest
-  with `yq` if installed.
-- `make clean` prompts before removing Pi's generated instructions. It only
-  removes a regular file that matches the generated contents, and leaves
-  `settings.json` and skills untouched.
+After syncing, start Pi (or use `/reload` if it's running) and check for
+package installation warnings. Use `/login` to sign in separately if needed.
+`pi list` shows configured packages, not whether installation succeeded.
 
 ## Git Hooks
 
@@ -42,10 +48,10 @@ mise exec -- prek run --all-files
 ```
 
 CI runs the same hooks for syntax checks, workflow linting, and validation of
-`pi/packages.json`. It also runs the package sync test, which you can run locally:
+`pi/packages.json`. It also runs the Pi sync test in a temporary home directory:
 
 ```bash
-bash tests/sync-pi-packages.sh
+bash tests/sync-pi.sh
 ```
 
 ## Workflow Dependencies
@@ -80,13 +86,6 @@ Pi's instructions are generated from `agents-md/AGENTS.base.md` plus the
 optional, gitignored `agents-md/AGENTS.personal.md`. Use
 `agents-md/AGENTS.personal.md.example` as a starting point. Copy your personal
 file to a new machine before syncing if you want to keep your instructions.
-
-## Requirements
-
-- macOS or Linux, Pi, Git, Make, and `jq`
-- Mike Farah's `yq` v4 (`brew install yq`) for the YAML syntax check
-- `apm` (`brew install microsoft/apm/apm`) for shared skills
-- `bun` if required by your Pi packages
 
 ## License
 
