@@ -28,8 +28,8 @@ symlink to the canonical `~/.pi/agent/AGENTS.md`; `settings.json` is a generated
 file. Do not edit either directly — edit the sources and re-run
 `make sync-claude`.
 
-`~/.claude/skills/` is outside make's scope entirely: apm deploys real skill
-directories there, and `make clean` leaves them alone.
+`~/.claude/skills/` is outside make's scope. The tracked apm manifest does not
+target Claude Code, and `make clean` leaves this directory alone.
 
 ## Personal Configuration
 
@@ -110,10 +110,8 @@ files, `sync-claude` stops and asks you to move them away or run `make sync-clau
 |------------|-----------------------------------------|
 | `agents/`  | Subagent prompt files (`*.md`) — see source mapping below |
 
-Skills are not stored in this repository and are not installed by make.
-`apm install --global` fetches them from their upstream repositories into
-`~/.agents/skills/<name>` and deploys a second copy to `~/.claude/skills/<name>`,
-the only skill directory Claude Code discovers. See `docs/ai.md`.
+Shared skills are managed separately from `make sync-claude`. See
+[Skills](../docs/ai.md#skills) for the apm workflow.
 
 ### Subagent sources
 

@@ -1,8 +1,7 @@
-# Reference copy of ~/.apm/apm.yml (apm's fixed-location, user-scope manifest).
+# Reference copy of ~/.apm/apm.yml (apm's default user-scope manifest).
 # Copied into place by hand — nothing syncs it. See docs/ai.md.
 #
-# `apm install --global` deploys each skill to ~/.agents/skills/ (pi)
-# and ~/.claude/skills/ (Claude Code).
+# `apm install --global` deploys skills to ~/.agents/skills/ for pi.
 #
 # Personal-machine manifest; a work machine keeps its own with internal repos,
 # never committed here.
@@ -13,10 +12,9 @@ name: agent-configs-skills
 version: 0.1.0
 description: Shared agent skills managed by agent-configs
 
-# Named explicitly so deployment is identical on every machine. pi needs
-# `agent-skills`, which apm does not auto-detect.
+# Select the shared skill directory explicitly so apm does not auto-detect
+# other targets from existing configuration directories.
 targets:
-  - claude
   - agent-skills
 
 dependencies:
