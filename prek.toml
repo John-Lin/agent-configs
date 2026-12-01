@@ -8,3 +8,18 @@ hooks = [
   { id = "end-of-file-fixer" },
   { id = "trailing-whitespace" },
 ]
+
+[[repos]]
+repo = "https://github.com/rhysd/actionlint"
+rev = "v1.7.12"
+hooks = [{ id = "actionlint" }]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "check-pi-packages"
+name = "Validate pi package manifest"
+entry = "bash scripts/sync-pi-packages.sh --check"
+language = "system"
+files = '^pi/packages\.json$'

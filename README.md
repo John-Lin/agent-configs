@@ -53,6 +53,13 @@ mise exec -- prek install
 mise exec -- prek run --all-files
 ```
 
+CI runs the same hooks, including workflow linting and validation of
+`pi/packages.json`. To test that sync rejects invalid package manifests:
+
+```bash
+bash tests/sync-pi-packages.sh
+```
+
 ## Repo Layout
 
 - `agents-md/` - shared, tool-neutral instruction source (canonical `AGENTS.md`)

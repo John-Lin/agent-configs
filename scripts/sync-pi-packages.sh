@@ -7,12 +7,23 @@
 # matches the manifest we do nothing; when it differs we show a diff and ask
 # before overwriting.
 #
-# Usage: sync-pi-packages.sh <settings.json> <packages.json>
+# Usage:
+#   sync-pi-packages.sh <settings.json> <packages.json>
+#   sync-pi-packages.sh --check <packages.json>
 
 set -euo pipefail
 
-settings_file="$1"
 packages_file="$2"
+if ! jq -se 'length == 1 and (.[0] | type == "array")' "$packages_file" >/dev/null; then
+	printf 'Error: %s must contain one JSON array of pi packages.\n' "$packages_file" >&2
+	exit 1
+fi
+
+if [ "$1" = "--check" ]; then
+	exit 0
+fi
+
+settings_file="$1"
 
 if [ ! -f "$settings_file" ]; then
 	echo "  Creating $settings_file with packages..."
