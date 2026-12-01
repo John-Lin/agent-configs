@@ -20,6 +20,7 @@ apm_home="${APM_HOME:-$HOME/.apm}"
 manifest="$apm_home/apm.yml"
 if [ -e "$manifest" ] || [ -L "$manifest" ]; then
   printf 'Leaving existing manifest alone: %s\n' "$manifest"
+  printf 'After reviewing it, run apm install --global to install or retry.\n'
 else
   mkdir -p "$apm_home" &&
     (set -C; cat < apm/apm.yml > "$manifest") &&
@@ -29,11 +30,15 @@ fi
 
 If the manifest already exists, review it and add any shared entries you want
 before running `apm install --global` yourself. Do not replace an existing
-manifest with this reference copy.
+manifest with this reference copy. If bootstrap created the manifest but the
+install failed, fix the reported error and run `apm install --global` directly;
+rerunning the bootstrap block will leave the manifest alone and skip the install.
 
 The manifest explicitly sets `targets: [agent-skills]` so APM deploys to
 `~/.agents/skills/` even on a fresh machine, without inferring other targets
-from existing configuration directories.
+from existing configuration directories. The QMD skill also requires the
+[QMD CLI or an MCP server](https://github.com/tobi/qmd); deploying the skill
+file alone does not set up either.
 
 ## Day-to-Day Commands
 
