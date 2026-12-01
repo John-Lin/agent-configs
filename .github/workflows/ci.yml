@@ -2,42 +2,33 @@ name: CI
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [ main ]
   pull_request:
-    branches: [ master, main ]
+    branches: [ main ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
 
-    - name: Set up Python
-      uses: actions/setup-python@v7
-      with:
-        python-version: '3.x'
+    - name: Verify workflow dependency lockfile
+      uses: github/gh-actions-lock@verify/v0.5.1
 
     - name: Set up mise and prek
-      uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
-
-    - name: Ensure yq is available
-      run: |
-        # mikefarah yq v4 is preinstalled on ubuntu-latest; apt's "yq" is an
-        # incompatible tool, so install the official binary only if missing.
-        if ! command -v yq >/dev/null 2>&1; then
-          sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
-          sudo chmod +x /usr/local/bin/yq
-        fi
-
-    - name: Run syntax check
-      run: make check-syntax
+      uses: jdx/mise-action@v5.4.0
 
     - name: Run repository hooks
       run: mise exec -- prek run --all-files --show-diff-on-failure

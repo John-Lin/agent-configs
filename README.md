@@ -53,12 +53,30 @@ mise exec -- prek install
 mise exec -- prek run --all-files
 ```
 
-CI runs the same hooks, including workflow linting and validation of
-`pi/packages.json`. To test that sync rejects invalid package manifests:
+CI runs the same hooks for syntax checks, workflow linting, and validation of
+`pi/packages.json`. It also runs the package sync test, which you can run locally:
 
 ```bash
 bash tests/sync-pi-packages.sh
 ```
+
+## Workflow Dependencies
+
+GitHub's [`gh-actions-lock`](https://github.com/github/gh-actions-lock) extension
+generates `.github/workflows/actions.lock`, pinning direct and transitive Actions
+dependencies to commits. CI verifies the lockfile and its pins against GitHub.
+
+After adding a workflow or changing any `uses:` reference, run these commands
+from the repository root with an authenticated GitHub CLI:
+
+```bash
+gh extension install github/gh-actions-lock  # once per machine
+gh actions-lock
+gh actions-lock --verify
+```
+
+Review and commit the workflow and lockfile changes together. Do not edit the
+lockfile by hand.
 
 ## Repo Layout
 
