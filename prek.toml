@@ -20,6 +20,7 @@ repo = "local"
 [[repos.hooks]]
 id = "check-pi-packages"
 name = "Validate pi package manifest"
-entry = "bash scripts/sync-pi-packages.sh --check"
+entry = "scripts/sync-pi.sh --check"
 language = "system"
+pass_filenames = false
 files = '^pi/packages\.json$'
