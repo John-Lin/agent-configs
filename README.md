@@ -15,6 +15,9 @@ cd ~/agent-configs
 uv run scripts/sync-pi.py
 ```
 
+The script uses Python 3.11 or newer. `uv` can fetch Python and the pinned
+`simplejson` dependency on the first run if they are not already available.
+
 The script generates `AGENTS.md` and sets only the `packages` field in
 `settings.json`. Both files go to `$PI_CODING_AGENT_DIR` if set and nonempty,
 or `~/.pi/agent` otherwise. Other settings values are preserved, although
