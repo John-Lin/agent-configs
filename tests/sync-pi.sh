@@ -5,18 +5,18 @@ set -euo pipefail
 umask 022
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-[[ -x $repo_root/scripts/sync-pi.sh ]]
+[[ -f $repo_root/scripts/sync-pi.py ]]
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 trap 'printf "Pi sync test failed at line %s\n" "$LINENO" >&2' ERR
 fixture="$scratch/test repo"
 mkdir -p "$fixture"/{agents-md,pi,scripts}
-cp "$repo_root/scripts/sync-pi.sh" "$fixture/scripts/"
+cp "$repo_root/scripts/sync-pi.py" "$fixture/scripts/"
 cp "$repo_root/agents-md/AGENTS.base.md" "$fixture/agents-md/"
 manifest="$fixture/pi/packages.json"
 base="$fixture/agents-md/AGENTS.base.md"
-sync_script="$fixture/scripts/sync-pi.sh"
-export HOME="$scratch/test home" PI_CODING_AGENT_DIR=
+sync_script="$fixture/scripts/sync-pi.py"
+export HOME="$scratch/test home" PI_CODING_AGENT_DIR= UV_CACHE_DIR="$scratch/uv-cache"
 mkdir "$HOME"
 cd "$scratch"
 agent="$HOME/.pi/agent"
@@ -24,7 +24,7 @@ agents="$agent/AGENTS.md"
 settings="$agent/settings.json"
 output="$scratch/output"
 
-sync_pi() { "$BASH" "$sync_script" "$@"; }
+sync_pi() { uv run "$sync_script" "$@"; }
 
 reject() {
 	local message=$1
@@ -129,17 +129,23 @@ jq -e --slurpfile manifest "$manifest" --slurpfile before "$scratch/newer-settin
 [[ $(mode_of "$settings") == 600 ]]
 
 # Preserve a non-default mode too, and leave unchanged instructions in place.
-printf '%s\n' '{"theme":"dark"}' > "$settings"
+printf '%s\n' '{"theme":"dark","precise":0.12345678901234567890123456789,"large":900719925474099312345,"negativeZero":-0}' > "$settings"
 chmod 640 "$settings"
 agents_inode=$(inode_of "$agents")
 sync_pi --yes > "$output" 2>&1
 [[ $(mode_of "$settings") == 640 && $(inode_of "$agents") == "$agents_inode" ]]
-jq -e --slurpfile manifest "$manifest" '. == {theme: "dark", packages: $manifest[0]}' "$settings" >/dev/null
+jq -e --slurpfile manifest "$manifest" \
+	'del(.precise, .large, .negativeZero) == {theme: "dark", packages: $manifest[0]}' "$settings" >/dev/null
+# Check the written tokens without passing them through jq's number parser.
+grep -Eq '"precise":[[:space:]]*0\.12345678901234567890123456789[[:space:]]*,' "$settings"
+grep -Eq '"large":[[:space:]]*900719925474099312345[[:space:]]*,' "$settings"
+grep -Eq '"negativeZero":[[:space:]]*-0[[:space:]]*,' "$settings"
 [[ -z $(find "$agent" -name '.AGENTS.md.*' -o -name '.settings.json.*') ]]
 
 # Missing instructions or invalid settings must never change either live file.
 cp "$scratch/old-agents" "$agents"
-for json in '' '[]' '{"theme":}' $'{}\n{}' '{"volume":NaN}' '{"volume":01}' \
+for json in '' '[]' '{"theme":}' $'{}\n{}' '{"volume":NaN}' '{"volume":Infinity}' \
+	'{"volume":-Infinity}' '{"volume":01}' \
 	'{"packages":null}' '{"packages":[{"source":false}]}'; do
 	printf '%s\n' "$json" > "$settings"
 	cp "$settings" "$scratch/invalid-settings"

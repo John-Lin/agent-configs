@@ -5,14 +5,14 @@ Shared skills are managed separately; see [APM setup and usage](docs/ai.md).
 
 ## Quick Start
 
-Install Pi, Git, Bash, and `jq` on macOS or Linux. If you're moving to a new
-machine, bring over your optional [personal instructions](#personal-overrides)
-before syncing.
+Install Pi, Git, and [uv](https://docs.astral.sh/uv/) on macOS or Linux.
+If you're moving to a new machine, bring over your optional
+[personal instructions](#personal-overrides) before syncing.
 
 ```bash
 git clone https://github.com/John-Lin/agent-configs ~/agent-configs
 cd ~/agent-configs
-./scripts/sync-pi.sh
+uv run scripts/sync-pi.py
 ```
 
 The script generates `AGENTS.md` and sets only the `packages` field in
@@ -29,8 +29,8 @@ Each file is replaced atomically, but the two files are not a transaction.
 If either file changes while you are reviewing the diff, rerun to review
 the new input.
 
-Use `./scripts/sync-pi.sh --yes` only if you deliberately want to skip
-confirmation, or `./scripts/sync-pi.sh --check` to validate the package
+Use `uv run scripts/sync-pi.py --yes` only if you deliberately want to skip
+confirmation, or `uv run scripts/sync-pi.py --check` to validate the package
 manifest without touching your configuration.
 
 After syncing, start Pi (or use `/reload` if it's running) and check for
@@ -39,7 +39,7 @@ package installation warnings. Use `/login` to sign in separately if needed.
 
 ## Git Hooks
 
-If you use mise, install prek and enable the local pre-commit hooks:
+If you use mise, install prek and uv and enable the local pre-commit hooks:
 
 ```bash
 mise install
@@ -48,10 +48,11 @@ mise exec -- prek run --all-files
 ```
 
 CI runs the same hooks for syntax checks, workflow linting, and validation of
-`pi/packages.json`. It also runs the Pi sync test in a temporary home directory:
+`pi/packages.json`. It also runs the Pi sync test in a temporary home directory.
+The test driver requires Bash and `jq`:
 
 ```bash
-bash tests/sync-pi.sh
+mise exec -- bash tests/sync-pi.sh
 ```
 
 ## Workflow Dependencies

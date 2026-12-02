@@ -24,11 +24,11 @@ jobs:
       with:
         persist-credentials: false
 
-    - name: Set up mise and prek
+    - name: Set up mise, prek, and uv
       uses: jdx/mise-action@v5.4.0
 
     - name: Run repository hooks
       run: mise exec -- prek run --all-files --show-diff-on-failure
 
     - name: Test Pi sync
-      run: bash tests/sync-pi.sh
+      run: mise exec -- bash tests/sync-pi.sh
