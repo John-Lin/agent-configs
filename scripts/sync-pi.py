@@ -19,7 +19,6 @@ from typing import NamedTuple
 
 import simplejson
 
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = REPO_ROOT / "pi/packages.json"
 PACKAGE_FILTERS = ("extensions", "skills", "prompts", "themes")
@@ -46,8 +45,10 @@ def valid_package(value):
     if "autoload" in value and not isinstance(value["autoload"], bool):
         return False
     return all(
-        isinstance(value[key], list) and all(isinstance(item, str) for item in value[key])
-        for key in PACKAGE_FILTERS if key in value
+        isinstance(value[key], list)
+        and all(isinstance(item, str) for item in value[key])
+        for key in PACKAGE_FILTERS
+        if key in value
     )
 
 
@@ -64,7 +65,12 @@ def read_json(contents):
 
 def format_json(value, *, sort_keys=False):
     text = simplejson.dumps(
-        value, indent=2, ensure_ascii=False, use_decimal=True, allow_nan=False, sort_keys=sort_keys
+        value,
+        indent=2,
+        ensure_ascii=False,
+        use_decimal=True,
+        allow_nan=False,
+        sort_keys=sort_keys,
     )
     return (text + "\n").encode("utf-8", errors="backslashreplace")
 
@@ -74,9 +80,13 @@ def json_equal(left, right):
     if isinstance(left, bool) or isinstance(right, bool):
         return left is right
     if isinstance(left, list) and isinstance(right, list):
-        return len(left) == len(right) and all(json_equal(a, b) for a, b in zip(left, right))
+        return len(left) == len(right) and all(
+            json_equal(a, b) for a, b in zip(left, right)
+        )
     if isinstance(left, dict) and isinstance(right, dict):
-        return left.keys() == right.keys() and all(json_equal(left[key], right[key]) for key in left)
+        return left.keys() == right.keys() and all(
+            json_equal(left[key], right[key]) for key in left
+        )
     return left == right
 
 
@@ -155,7 +165,16 @@ def show_diff(before, after, label):
         current.write_bytes(before)
         incoming.write_bytes(after)
         result = subprocess.run(
-            ["diff", "-u", "-L", f"current {label}", "-L", f"incoming {label}", current, incoming],
+            [
+                "diff",
+                "-u",
+                "-L",
+                f"current {label}",
+                "-L",
+                f"incoming {label}",
+                current,
+                incoming,
+            ],
             check=False,
         )
         if result.returncode not in (0, 1):
@@ -172,7 +191,9 @@ def preview(agents, settings, before, packages):
     current_agents = before[agents]
     if current_agents is None or current_agents.contents != instructions:
         changes[agents] = instructions
-        show_diff(current_agents.contents if current_agents else b"", instructions, agents)
+        show_diff(
+            current_agents.contents if current_agents else b"", instructions, agents
+        )
     if not json_equal(current_packages, packages):
         values["packages"] = packages
         changes[settings] = format_json(values)
@@ -185,7 +206,12 @@ def preview(agents, settings, before, packages):
 
 
 def confirmed():
-    print("Apply these Pi configuration changes? [y/N] ", end="", file=sys.stderr, flush=True)
+    print(
+        "Apply these Pi configuration changes? [y/N] ",
+        end="",
+        file=sys.stderr,
+        flush=True,
+    )
     answer = sys.stdin.buffer.readline()
     print(file=sys.stderr)
     if not answer.endswith(b"\n"):
@@ -210,7 +236,9 @@ def apply_changes(directory, changes, before):
     with ExitStack() as cleanup:
         staged = {}
         for target, contents in changes.items():
-            with NamedTemporaryFile(dir=directory, prefix=f".{target.name}.", delete=False) as file:
+            with NamedTemporaryFile(
+                dir=directory, prefix=f".{target.name}.", delete=False
+            ) as file:
                 path = Path(file.name)
                 cleanup.callback(path.unlink, missing_ok=True)
                 file.write(contents)

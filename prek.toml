@@ -15,6 +15,14 @@ rev = "v1.7.12"
 hooks = [{ id = "actionlint" }]
 
 [[repos]]
+repo = "https://github.com/astral-sh/ruff-pre-commit"
+rev = "v0.17.6"
+hooks = [
+  { id = "ruff-check", args = ["--no-fix"], types_or = ["python", "pyi"] },
+  { id = "ruff-format", args = ["--check"], types_or = ["python", "pyi"] },
+]
+
+[[repos]]
 repo = "local"
 
 [[repos.hooks]]

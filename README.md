@@ -50,9 +50,12 @@ mise exec -- prek install
 mise exec -- prek run --all-files
 ```
 
-CI runs the same hooks for syntax checks, workflow linting, and validation of
-`pi/packages.json`. It also runs the Pi sync test in a temporary home directory.
-The test driver requires Bash and `jq`:
+CI runs the same hooks for syntax checks, workflow linting, Python linting
+(including import order), Python formatting checks, and validation of
+`pi/packages.json`. The Ruff hooks do not rewrite files.
+
+CI also runs the Pi sync test in a temporary home directory. The test driver
+requires Bash and `jq`:
 
 ```bash
 mise exec -- bash tests/sync-pi.sh
