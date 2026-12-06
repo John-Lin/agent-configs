@@ -3,7 +3,7 @@
 # dependencies = ["simplejson==3.20.2"]
 # ///
 
-"""Sync Pi's instructions and shared package declarations, not installed resources."""
+"""Sync Pi's shared package declarations, not instructions or installed resources."""
 
 import errno
 import os
@@ -124,19 +124,6 @@ def agent_directory():
     return Path(home + override[1:]) if override else Path(home) / ".pi/agent"
 
 
-def read_instructions():
-    base = REPO_ROOT / "agents-md/AGENTS.base.md"
-    personal = REPO_ROOT / "agents-md/AGENTS.personal.md"
-    if not base.is_file():
-        raise SyncError(f"Missing regular instructions file: {base}")
-    contents = base.read_bytes()
-    if personal.exists() or personal.is_symlink():
-        if not personal.is_file():
-            raise SyncError(f"Expected a regular instructions file: {personal}")
-        contents += b"\n" + personal.read_bytes()
-    return contents
-
-
 def read_target(target):
     unsafe = f"Refusing to sync a symlink or non-regular file: {target}"
     try:
@@ -181,28 +168,19 @@ def show_diff(before, after, label):
             raise SyncError(f"Unable to show diff for {label}")
 
 
-def preview(agents, settings, before, packages):
-    instructions = read_instructions()
-    current_settings = before[settings]
-    values = read_settings(settings, current_settings)
+def preview(settings, before, packages):
+    values = read_settings(settings, before)
     current_packages = values.get("packages")
+    if json_equal(current_packages, packages):
+        return None
 
-    changes = {}
-    current_agents = before[agents]
-    if current_agents is None or current_agents.contents != instructions:
-        changes[agents] = instructions
-        show_diff(
-            current_agents.contents if current_agents else b"", instructions, agents
-        )
-    if not json_equal(current_packages, packages):
-        values["packages"] = packages
-        changes[settings] = format_json(values)
-        show_diff(
-            format_json(current_packages, sort_keys=True) if current_settings else b"",
-            format_json(packages, sort_keys=True),
-            f"{settings} (packages)",
-        )
-    return changes
+    values["packages"] = packages
+    show_diff(
+        format_json(current_packages, sort_keys=True) if before else b"",
+        format_json(packages, sort_keys=True),
+        f"{settings} (packages)",
+    )
+    return format_json(values)
 
 
 def confirmed():
@@ -228,28 +206,21 @@ def check_unchanged(target, before):
         raise SyncError(f"{target} changed during sync; rerun to review the new diff.")
 
 
-def apply_changes(directory, changes, before):
-    for target, snapshot in before.items():
-        check_unchanged(target, snapshot)
-    directory.mkdir(parents=True, exist_ok=True)
-    # Stage both candidates before installing either. Only each replacement is atomic.
+def apply_settings(settings, contents, before):
+    settings.parent.mkdir(parents=True, exist_ok=True)
     with ExitStack() as cleanup:
-        staged = {}
-        for target, contents in changes.items():
-            with NamedTemporaryFile(
-                dir=directory, prefix=f".{target.name}.", delete=False
-            ) as file:
-                path = Path(file.name)
-                cleanup.callback(path.unlink, missing_ok=True)
-                file.write(contents)
-                file.flush()
-                if before[target] is not None:
-                    os.fchmod(file.fileno(), before[target].mode)
-            staged[target] = path
-        for target, path in staged.items():
-            check_unchanged(target, before[target])
-            os.replace(path, target)
-            print(f"Updated {target}")
+        with NamedTemporaryFile(
+            dir=settings.parent, prefix=f".{settings.name}.", delete=False
+        ) as file:
+            path = Path(file.name)
+            cleanup.callback(path.unlink, missing_ok=True)
+            file.write(contents)
+            file.flush()
+            if before is not None:
+                os.fchmod(file.fileno(), before.mode)
+        check_unchanged(settings, before)
+        os.replace(path, settings)
+        print(f"Updated {settings}")
 
 
 def sync(args):
@@ -260,13 +231,13 @@ def sync(args):
         return
 
     directory = agent_directory()
-    agents, settings = directory / "AGENTS.md", directory / "settings.json"
-    before = {target: read_target(target) for target in (agents, settings)}
-    changes = preview(agents, settings, before, packages)
-    if not changes:
+    settings = directory / "settings.json"
+    before = read_target(settings)
+    contents = preview(settings, before, packages)
+    if contents is None:
         print(f"Pi configuration is already up to date in {directory}.")
     elif args == ["--yes"] or confirmed():
-        apply_changes(directory, changes, before)
+        apply_settings(settings, contents, before)
 
 
 def interrupted(signum, _frame):

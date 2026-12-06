@@ -10,11 +10,9 @@ scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 trap 'printf "Pi sync test failed at line %s\n" "$LINENO" >&2' ERR
 fixture="$scratch/test repo"
-mkdir -p "$fixture"/{agents-md,pi,scripts}
+mkdir -p "$fixture"/{pi,scripts}
 cp "$repo_root/scripts/sync-pi.py" "$fixture/scripts/"
-cp "$repo_root/agents-md/AGENTS.base.md" "$fixture/agents-md/"
 manifest="$fixture/pi/packages.json"
-base="$fixture/agents-md/AGENTS.base.md"
 sync_script="$fixture/scripts/sync-pi.py"
 export HOME="$scratch/test home" PI_CODING_AGENT_DIR= UV_CACHE_DIR="$scratch/uv-cache"
 mkdir "$HOME"
@@ -60,37 +58,33 @@ sync_pi --check > "$output" 2>&1
 
 # A default sync on a clean HOME is private and creates exactly the requested data.
 sync_pi --yes </dev/null > "$output" 2>&1
-grep -Fq -- "+++ incoming $agents" "$output"
 grep -Fq -- "+++ incoming $settings (packages)" "$output"
-omit 'Apply these'
-cmp -s "$base" "$agents"
+omit 'Apply these|AGENTS\.md'
 jq -e --slurpfile manifest "$manifest" '. == {packages: $manifest[0]}' "$settings" >/dev/null
-[[ $(mode_of "$settings") == 600 && $(mode_of "$agents") == 600 ]]
+[[ $(mode_of "$settings") == 600 && ! -e $agents ]]
 [[ ! -e $HOME/.apm && ! -e $HOME/.agents ]]
 
 # Semantically identical packages must not reformat or replace compact settings.
 jq -c '. + {theme: "dark"}' "$settings" > "$scratch/compact.json"
 cp "$scratch/compact.json" "$settings"
-before_inodes=$(inode_of "$agents"; inode_of "$settings")
+before_inode=$(inode_of "$settings")
 sync_pi </dev/null > "$output" 2>&1
 grep -Fq 'already up to date' "$output"
-[[ $before_inodes == "$(inode_of "$agents"; inode_of "$settings")" ]]
+[[ $before_inode == "$(inode_of "$settings")" && ! -e $agents ]]
 cmp -s "$scratch/compact.json" "$settings"
 
-# Approval covers both diffs but should not preview or change unrelated settings.
+# Approval covers only packages; chezmoi owns the existing instructions.
 printf '%s\n' 'Keep local instructions.' > "$agents"
-printf '%s\n' 'Personal instructions.' > "$fixture/agents-md/AGENTS.personal.md"
-{ cat "$base"; printf '\n%s\n' 'Personal instructions.'; } > "$scratch/merged.md"
+agents_inode=$(inode_of "$agents")
 printf '%s\n' '{"theme":"dark","extra":{"token":"do-not-preview","values":[null,true,-37.5e-2,"\"NaN\" and 01"]},"packages":["./local"]}' > "$settings"
 chmod 600 "$settings"
 cp "$agents" "$scratch/old-agents"
 cp "$settings" "$scratch/old-settings"
 sync_pi <<< n > "$output" 2>&1
-grep -Fq -- "+++ incoming $agents" "$output"
 grep -Fq -- "+++ incoming $settings (packages)" "$output"
 grep -Fq './local' "$output"
 [[ $(grep -Fc 'Apply these' "$output") == 1 ]]
-omit 'do-not-preview|Updated '
+omit 'do-not-preview|Updated |AGENTS\.md'
 grep -Fq 'Declined; nothing changed.' "$output"
 cmp -s "$scratch/old-agents" "$agents"
 cmp -s "$scratch/old-settings" "$settings"
@@ -123,17 +117,18 @@ cmp -s "$scratch/old-agents" "$agents"
 cmp -s "$scratch/newer-settings" "$settings"
 
 sync_pi <<< y > "$output" 2>&1
-cmp -s "$scratch/merged.md" "$agents"
+cmp -s "$scratch/old-agents" "$agents"
+[[ $(inode_of "$agents") == "$agents_inode" ]]
+omit 'AGENTS\.md'
 jq -e --slurpfile manifest "$manifest" --slurpfile before "$scratch/newer-settings" \
 	'.packages == $manifest[0] and del(.packages) == ($before[0] | del(.packages))' "$settings" >/dev/null
 [[ $(mode_of "$settings") == 600 ]]
 
-# Preserve a non-default mode too, and leave unchanged instructions in place.
+# Preserve a non-default settings mode too.
 printf '%s\n' '{"theme":"dark","precise":0.12345678901234567890123456789,"large":900719925474099312345,"negativeZero":-0}' > "$settings"
 chmod 640 "$settings"
-agents_inode=$(inode_of "$agents")
 sync_pi --yes > "$output" 2>&1
-[[ $(mode_of "$settings") == 640 && $(inode_of "$agents") == "$agents_inode" ]]
+[[ $(mode_of "$settings") == 640 ]]
 jq -e --slurpfile manifest "$manifest" \
 	'del(.precise, .large, .negativeZero) == {theme: "dark", packages: $manifest[0]}' "$settings" >/dev/null
 # Check the written tokens without passing them through jq's number parser.
@@ -142,8 +137,7 @@ grep -Eq '"large":[[:space:]]*900719925474099312345[[:space:]]*,' "$settings"
 grep -Eq '"negativeZero":[[:space:]]*-0[[:space:]]*,' "$settings"
 [[ -z $(find "$agent" -name '.AGENTS.md.*' -o -name '.settings.json.*') ]]
 
-# Missing instructions or invalid settings must never change either live file.
-cp "$scratch/old-agents" "$agents"
+# Invalid settings must never change either live file.
 for json in '' '[]' '{"theme":}' $'{}\n{}' '{"volume":NaN}' '{"volume":Infinity}' \
 	'{"volume":-Infinity}' '{"volume":01}' \
 	'{"packages":null}' '{"packages":[{"source":false}]}'; do
@@ -153,35 +147,34 @@ for json in '' '[]' '{"theme":}' $'{}\n{}' '{"volume":NaN}' '{"volume":Infinity}
 	cmp -s "$scratch/old-agents" "$agents"
 	cmp -s "$scratch/invalid-settings" "$settings"
 done
-cp "$scratch/old-settings" "$settings"
-mv "$base" "$scratch/base.md"
-reject 'Missing regular instructions file' --yes
-cmp -s "$scratch/old-agents" "$agents"
-cmp -s "$scratch/old-settings" "$settings"
-mv "$scratch/base.md" "$base"
-
-# Refuse both a live and a dangling link, and non-regular files at either path.
+# Ignore a dangling instructions link even when updating packages.
 rm "$agents"
-ln -s "$scratch/old-agents" "$agents"
-reject "non-regular file: $agents" --yes
-[[ -L $agents ]]
-cmp -s "$scratch/old-settings" "$settings"
-rm "$agents" "$settings"
+ln -s "$scratch/missing-instructions" "$agents"
+printf '%s\n' '{"packages":["./local"]}' > "$settings"
+sync_pi --yes > "$output" 2>&1
+[[ -L $agents && ! -e $scratch/missing-instructions ]]
+[[ $(readlink "$agents") == "$scratch/missing-instructions" ]]
+omit 'AGENTS\.md'
+jq -e --slurpfile manifest "$manifest" '.packages == $manifest[0]' "$settings" >/dev/null
+
+# Refuse live and dangling settings links and non-regular settings files.
+rm "$settings"
+ln -s "$scratch/old-settings" "$settings"
+reject "non-regular file: $settings" --yes
+[[ -L $settings ]]
+rm "$settings"
 ln -s "$scratch/missing.json" "$settings"
 reject "non-regular file: $settings" --yes
-[[ -L $settings && ! -e $scratch/missing.json && ! -e $agents ]]
+[[ -L $settings && ! -e $scratch/missing.json ]]
 rm "$settings"
-for target in "$agents" "$settings"; do
-	mkdir "$target"
-	reject "non-regular file: $target" --yes
-	rmdir "$target"
-	[[ ! -e $agents && ! -e $settings ]]
-done
+mkdir "$settings"
+reject "non-regular file: $settings" --yes
+rmdir "$settings"
 
 export HOME="$scratch/other home" PI_CODING_AGENT_DIR='custom agent'
 mkdir "$HOME"
 sync_pi --yes </dev/null > "$output" 2>&1
-cmp -s "$scratch/merged.md" 'custom agent/AGENTS.md'
+[[ ! -e 'custom agent/AGENTS.md' ]]
 jq -e --slurpfile manifest "$manifest" '. == {packages: $manifest[0]}' 'custom agent/settings.json' >/dev/null
 [[ ! -e $HOME/.pi ]]
 printf 'Pi sync behavior passed.\n'

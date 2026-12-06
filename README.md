@@ -1,13 +1,11 @@
 # agent-configs
 
-Personal [Pi](https://pi.dev/) instructions and package declarations.
-Shared skills are managed separately; see [APM setup and usage](docs/ai.md).
+Personal [Pi](https://pi.dev/) package declarations.
+[Pi instructions](https://github.com/John-Lin/chezmoi-dotfiles/blob/main/docs/pi.md) are managed by chezmoi. Shared skills are managed separately; see [APM setup and usage](docs/ai.md).
 
 ## Quick Start
 
 Install Pi, Git, and [uv](https://docs.astral.sh/uv/) on macOS or Linux.
-If you're moving to a new machine, bring over your optional
-[personal instructions](#personal-overrides) before syncing.
 
 ```bash
 git clone https://github.com/John-Lin/agent-configs ~/agent-configs
@@ -18,19 +16,18 @@ uv run scripts/sync-pi.py
 The script uses Python 3.11 or newer. `uv` can fetch Python and the pinned
 `simplejson` dependency on the first run if they are not already available.
 
-The script generates `AGENTS.md` and sets only the `packages` field in
-`settings.json`. Both files go to `$PI_CODING_AGENT_DIR` if set and nonempty,
-or `~/.pi/agent` otherwise. Other settings values are preserved, although
-`settings.json` may be reformatted. The script does not restore sign-ins,
-session history, or local resources, and does not install packages or run APM.
+The script sets only the `packages` field in `settings.json` under
+`$PI_CODING_AGENT_DIR` if set and nonempty, or `~/.pi/agent` otherwise.
+Other settings values are preserved, although `settings.json` may be
+reformatted. The script does not touch `AGENTS.md`, restore sign-ins or
+session history, install packages, or run APM.
 
-Review the diffs and enter `y` to apply both changes. Declining or closing
-input leaves both files alone, and unchanged files are not rewritten.
+Review the diff and enter `y` to apply it. Declining or closing input leaves
+`settings.json` alone, and unchanged settings are not rewritten.
 Approval replaces the **entire `packages` array** with `pi/packages.json`;
 to keep local-only packages, decline and add the shared entries manually.
-Each file is replaced atomically, but the two files are not a transaction.
-If either file changes while you are reviewing the diff, rerun to review
-the new input.
+The file is replaced atomically. If it changes while you are reviewing the
+diff, rerun to review the new input.
 
 Use `uv run scripts/sync-pi.py --yes` only if you deliberately want to skip
 confirmation, or `uv run scripts/sync-pi.py --check` to validate the package
@@ -82,17 +79,9 @@ lockfile by hand.
 
 ## Repo Layout
 
-- `agents-md/` — shared instruction source for Pi's `AGENTS.md`
 - `pi/` — shared Pi packages
 - `apm/apm.yml` — reference manifest for shared skills
 - `docs/ai.md` — APM setup and skills workflow
-
-## Personal Overrides
-
-Pi's instructions are generated from `agents-md/AGENTS.base.md` plus the
-optional, gitignored `agents-md/AGENTS.personal.md`. Use
-`agents-md/AGENTS.personal.md.example` as a starting point. Copy your personal
-file to a new machine before syncing if you want to keep your instructions.
 
 ## License
 

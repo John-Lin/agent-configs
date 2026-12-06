@@ -1,8 +1,10 @@
 # Claude Code runtime state files (repo root)
 /.claude/
 
-# Personal configuration (user-specific)
+# Keep any local instructions left after migration out of Git.
 agents-md/AGENTS.personal.md
+
+# Personal state
 /.private-journal/
 
 # apm state; only apm/apm.yml (the reference manifest) is tracked
