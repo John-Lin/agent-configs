@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Verify that package sync rejects invalid manifests before writing settings.
+# Verify manifest validation and that package sync leaves instructions alone.
 # Run with: bash tests/sync-pi-packages.sh
 set -euo pipefail
 
@@ -37,4 +37,29 @@ expect_rejection
 manifest="$repo_root/pi/packages.json"
 bash "$sync_script" "$settings" "$manifest"
 jq -e --slurpfile manifest "$manifest" '.packages == $manifest[0]' "$settings" >/dev/null
+
+sync_pi() {
+	local output
+	if ! output=$(HOME="$scratch/home" make -C "$repo_root" sync-pi 2>&1); then
+		printf 'make sync-pi failed:\n%s\n' "$output" >&2
+		return 1
+	fi
+}
+
+agent_dir="$scratch/home/.pi/agent"
+instructions="$agent_dir/AGENTS.md"
+sync_pi
+if [ -e "$instructions" ] || [ -L "$instructions" ]; then
+	printf 'Package sync created AGENTS.md.\n' >&2
+	exit 1
+fi
+jq -e --slurpfile manifest "$manifest" '.packages == $manifest[0]' "$agent_dir/settings.json" >/dev/null
+
+printf '# Existing Pi instructions\n' > "$scratch/instructions.md"
+cp "$scratch/instructions.md" "$instructions"
+sync_pi
+if ! cmp -s "$scratch/instructions.md" "$instructions"; then
+	printf 'Package sync changed AGENTS.md.\n' >&2
+	exit 1
+fi
 printf 'Package sync validation passed.\n'
